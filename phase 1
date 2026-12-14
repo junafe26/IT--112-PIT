@@ -1,0 +1,246 @@
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+#include <stdlib.h>
+
+#define MAX 50
+#define NAME_LEN 80
+#define PUROK_COUNT 3
+
+char names[MAX][NAME_LEN];
+int puroks[MAX];
+int ages[MAX];
+int count = 15;
+
+void readLine(const char *prompt, char text[], int size);
+int readInt(const char *prompt, int min, int max);
+void removeNewline(char text[]);
+int containsIgnoreCase(const char text[], const char key[]);
+void addRecord(void);
+void displayRecords(void);
+void updateRecord(void);
+void deleteRecord(void);
+void searchRecord(void);
+void sortByName(void);
+void sortByAge(void);
+void countSeniorsPerPurok(void);
+void showMenu(void);
+void swapRecords(int a, int b);
+void loadSampleRecords(void);
+
+int main(void) {
+    int choice;
+    loadSampleRecords();
+
+    do {
+        showMenu();
+        choice = readInt("Enter choice: ", 0, 8);
+
+        switch (choice) {
+            case 1: addRecord(); break;
+            case 2: displayRecords(); break;
+            case 3: updateRecord(); break;
+            case 4: deleteRecord(); break;
+            case 5: searchRecord(); break;
+            case 6: sortByName(); break;
+            case 7: sortByAge(); break;
+            case 8: countSeniorsPerPurok(); break;
+            case 0: printf("Exiting program. Goodbye!\n"); break;
+            default: printf("Invalid choice. Please try again.\n");
+        }
+    } while (choice != 0);
+
+    return 0;
+}
+
+void loadSampleRecords(void) {
+    const char sampleNames[15][NAME_LEN] = {
+        "DIOSDADA C. BAT-OG", "GASPAR P. BAT-OG", "BENIANO P. BAT-OG",
+        "PERDO C. REYES", "FRANCISCO B. RAMOS", "ANA L. MENDOZA",
+        "MIGUEL TORRES", "CARMEN LOPEZ", "ELENA CASTILLO", "ROBERTO CRUZ",
+        "LOURDES MORALES", "TERESA VILLANUEVA", "GLORIA FERNANDEZ",
+        "BEATRIZ GONZALES", "ERNESTO RIVERA"
+    };
+    const int samplePuroks[15] = {1,1,1,1,1,2,2,2,2,2,3,3,3,3,3};
+    const int sampleAges[15] = {81,80,83,65,74,67,66,73,85,76,73,60,83,79,85};
+    int i;
+
+    for (i = 0; i < 15; i++) {
+        strcpy(names[i], sampleNames[i]);
+        puroks[i] = samplePuroks[i];
+        ages[i] = sampleAges[i];
+    }
+}
+
+void showMenu(void) {
+    printf("\n===== BARANGAY RESIDENT LIST SYSTEM =====\n");
+    printf("1. Add Resident\n");
+    printf("2. Display All Residents\n");
+    printf("3. Update Resident\n");
+    printf("4. Delete Resident\n");
+    printf("5. Search by Name\n");
+    printf("6. Sort by Name (A-Z)\n");
+    printf("7. Sort by Age (Lowest to Highest)\n");
+    printf("8. Count Senior Citizens per Purok\n");
+    printf("0. Exit\n");
+}
+
+void removeNewline(char text[]) {
+    text[strcspn(text, "\n")] = '\0';
+}
+
+void readLine(const char *prompt, char text[], int size) {
+    do {
+        printf("%s", prompt);
+        if (fgets(text, size, stdin) == NULL) {
+            text[0] = '\0';
+            continue;
+        }
+        removeNewline(text);
+        if (strlen(text) == 0)
+            printf("Input cannot be empty. Please try again.\n");
+    } while (strlen(text) == 0);
+}
+
+int readInt(const char *prompt, int min, int max) {
+    char buffer[100], *end;
+    long value;
+
+    while (1) {
+        printf("%s", prompt);
+        if (fgets(buffer, sizeof(buffer), stdin) == NULL)
+            continue;
+        value = strtol(buffer, &end, 10);
+        while (isspace((unsigned char)*end)) end++;
+        if (end == buffer || *end != '\0' || value < min || value > max) {
+            printf("Invalid input. Enter a number from %d to %d.\n", min, max);
+        } else {
+            return (int)value;
+        }
+    }
+}
+
+int containsIgnoreCase(const char text[], const char key[]) {
+    size_t i, j;
+    if (key[0] == '\0') return 1;
+    for (i = 0; text[i] != '\0'; i++) {
+        for (j = 0; key[j] != '\0' &&
+             tolower((unsigned char)text[i + j]) ==
+             tolower((unsigned char)key[j]); j++) {
+            /* compare characters */
+        }
+        if (key[j] == '\0') return 1;
+    }
+    return 0;
+}
+
+void addRecord(void) {
+    if (count >= MAX) {
+        printf("The resident list is full. Cannot add another record.\n");
+        return;
+    }
+    readLine("Enter full name: ", names[count], NAME_LEN);
+    puroks[count] = readInt("Enter purok (1-3): ", 1, PUROK_COUNT);
+    ages[count] = readInt("Enter age (1-120): ", 1, 120);
+    count++;
+    printf("Resident added successfully.\n");
+}
+
+void displayRecords(void) {
+    int i;
+    if (count == 0) {
+        printf("No resident records found.\n");
+        return;
+    }
+    printf("\n%-5s %-28s %-10s %-5s\n", "No.", "NAME", "PUROK", "AGE");
+    printf("------------------------------------------------------\n");
+    for (i = 0; i < count; i++)
+        printf("%-5d %-28s %-10d %-5d\n", i + 1, names[i], puroks[i], ages[i]);
+}
+
+void updateRecord(void) {
+    int index;
+    if (count == 0) {
+        printf("No records to update.\n");
+        return;
+    }
+    displayRecords();
+    index = readInt("Enter record number to update: ", 1, count) - 1;
+    readLine("Enter new full name: ", names[index], NAME_LEN);
+    puroks[index] = readInt("Enter new purok (1-3): ", 1, PUROK_COUNT);
+    ages[index] = readInt("Enter new age (1-120): ", 1, 120);
+    printf("Resident updated successfully.\n");
+}
+
+void deleteRecord(void) {
+    int index, i;
+    if (count == 0) {
+        printf("No records to delete.\n");
+        return;
+    }
+    displayRecords();
+    index = readInt("Enter record number to delete: ", 1, count) - 1;
+    for (i = index; i < count - 1; i++) {
+        strcpy(names[i], names[i + 1]);
+        puroks[i] = puroks[i + 1];
+        ages[i] = ages[i + 1];
+    }
+    count--;
+    printf("Resident deleted successfully.\n");
+}
+
+void searchRecord(void) {
+    char key[NAME_LEN];
+    int i, found = 0;
+    readLine("Enter name or part of name to search: ", key, NAME_LEN);
+    printf("\nSearch results:\n");
+    for (i = 0; i < count; i++) {
+        if (containsIgnoreCase(names[i], key)) {
+            printf("%-28s Purok %d, Age %d\n", names[i], puroks[i], ages[i]);
+            found = 1;
+        }
+    }
+    if (!found) printf("No matching resident found.\n");
+}
+
+void swapRecords(int a, int b) {
+    char tempName[NAME_LEN];
+    int temp;
+    strcpy(tempName, names[a]);
+    strcpy(names[a], names[b]);
+    strcpy(names[b], tempName);
+    temp = puroks[a]; puroks[a] = puroks[b]; puroks[b] = temp;
+    temp = ages[a]; ages[a] = ages[b]; ages[b] = temp;
+}
+
+void sortByName(void) {
+    int i, j;
+    for (i = 0; i < count - 1; i++)
+        for (j = 0; j < count - i - 1; j++)
+            if (strcmp(names[j], names[j + 1]) > 0)
+                swapRecords(j, j + 1);
+    printf("Residents sorted by name (A-Z).\n");
+    displayRecords();
+}
+
+void sortByAge(void) {
+    int i, j;
+    for (i = 0; i < count - 1; i++)
+        for (j = 0; j < count - i - 1; j++)
+            if (ages[j] > ages[j + 1])
+                swapRecords(j, j + 1);
+    printf("Residents sorted by age (lowest to highest).\n");
+    displayRecords();
+}
+
+void countSeniorsPerPurok(void) {
+    int p, i, seniorCount;
+    printf("\n===== SENIOR CITIZENS (AGE 60+) PER PUROK =====\n");
+    for (p = 1; p <= PUROK_COUNT; p++) {
+        seniorCount = 0;
+        for (i = 0; i < count; i++)
+            if (puroks[i] == p && ages[i] >= 60)
+                seniorCount++;
+        printf("Purok %d: %d senior citizen(s)\n", p, seniorCount);
+    }
+}
